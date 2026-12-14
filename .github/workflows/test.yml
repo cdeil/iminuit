@@ -37,6 +37,10 @@ jobs:
           - os: macos-latest
             python-version: "3.10"
             installs: "numpy==1.21.3 scipy matplotlib"
+          - os: macos-latest
+            python-version: "3.15"
+            installs: "--group test jax"
+            full_coverage: true
           - os: ubuntu-latest
             python-version: "pypy-3.11"
           - os: ubuntu-latest
@@ -61,7 +65,13 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           allow-prereleases: true
-      # the test dependency group is not used here to test minimum (faster)
-      # cov workflow runs all tests
+      # Keep the minimum dependency jobs fast. The full macOS job adds the test group.
       - run: uv pip install --system . pytest pytest-xdist ${{ matrix.installs }}
       - run: pytest -n 3
+        if: ${{ !matrix.full_coverage }}
+      - run: pytest -n 3
+        if: matrix.full_coverage
+        env:
+          QT_QPA_PLATFORM: offscreen
+          MPLBACKEND: Agg
+          JAX_PLATFORMS: cpu

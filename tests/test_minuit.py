@@ -1040,6 +1040,31 @@ def test_g2_and_hessian():
     assert m.hessian is None
 
 
+def test_migrad_bounded_parameter_with_analytical_hessian():
+    def f(x):
+        return (x - 2) ** 2
+
+    def grad(x):
+        return (2 * (x - 2),)
+
+    def hessian(x):
+        return ((2.0,),)
+
+    m = Minuit(f, x=0, grad=grad, hessian=hessian)
+    m.limits["x"] = (0, 1)
+    m.errors["x"] = 1
+    m.strategy = 1
+    m.tol = 1e-4
+    m.errordef = Minuit.LIKELIHOOD
+
+    # Retrying MIGRAD can conceal a failure in the first fit at the limit.
+    m.migrad(iterate=1)
+
+    assert_allclose(m.values["x"], 1, atol=1e-7)
+    assert_allclose(m.fval, 1, atol=1e-7)
+    assert m.valid, m.fmin
+
+
 def test_values(minuit):
     expected = [2.0, 5.0]
     assert len(minuit.values) == 2

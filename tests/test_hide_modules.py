@@ -49,3 +49,23 @@ def test_meta_path_entry_removed_by_identity():
         assert sys.meta_path == [extra, *before]
     finally:
         sys.meta_path.remove(extra)
+
+
+def test_reloaded_module_is_restored():
+    # see item 54 in #1192
+    import pickle
+    import iminuit
+    import iminuit.cost as before
+
+    with hide_modules("numba", reload="iminuit.cost"):
+        import iminuit.cost as during
+
+        assert during is not before
+
+    import iminuit.cost as after
+
+    assert after is before
+    assert iminuit.cost is before
+    # A fresh import would create new classes, and the classes that other
+    # modules imported earlier could not be pickled any more.
+    assert pickle.loads(pickle.dumps(before.LeastSquares)) is before.LeastSquares

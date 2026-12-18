@@ -39,6 +39,8 @@ def hide_modules(*modules, reload=None):
         for to_hide in modules:
             if m.startswith(to_hide):
                 saved[m] = sys.modules.pop(m)
+    # the modules to reload, as they were before the block
+    original = {m: sys.modules[m] for m in reload if m in sys.modules}
     finder = HiddenModules(modules)
     sys.meta_path.insert(0, finder)
     try:
@@ -50,3 +52,10 @@ def hide_modules(*modules, reload=None):
         with contextlib.suppress(ValueError):
             sys.meta_path.remove(finder)
         sys.modules.update(saved)
+        # Put the original modules back. A fresh import would create new classes,
+        # and objects of the old classes could not be pickled any more.
+        for name, module in original.items():
+            sys.modules[name] = module
+            parent, _, child = name.rpartition(".")
+            if parent in sys.modules:
+                setattr(sys.modules[parent], child, module)

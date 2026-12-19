@@ -1,3 +1,4 @@
+import inspect
 import warnings
 from typing import Any
 from collections.abc import Callable
@@ -28,7 +29,8 @@ class deprecated:
             return func(*args, **kwargs)
 
         decorated_func.__name__ = func.__name__
-        decorated_func.__doc__ = msg
+        doc = inspect.getdoc(func)
+        decorated_func.__doc__ = msg if doc is None else f"{msg}\n\n{doc}"
         return decorated_func
 
 
@@ -40,6 +42,12 @@ class deprecated_parameter:
         def decorated_func(*args: Any, **kwargs: Any) -> Any:
             for new, old in self.replacements.items():
                 if old in kwargs:
+                    if new in kwargs:
+                        msg = (
+                            f"{func.__name__}() got both {new!r} and {old!r}, "
+                            f"{old!r} is the deprecated name of {new!r}"
+                        )
+                        raise TypeError(msg)
                     warnings.warn(
                         f"keyword {old!r} is deprecated, please use {new!r}",
                         category=FutureWarning,

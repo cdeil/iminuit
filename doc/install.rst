@@ -1,56 +1,47 @@
-.. include:: bibliography.txt
-
 .. _install:
 
 Installation
 ============
 
-Note: iminuit is tested to work with PyPy3.5 and PyPy3.6, but we do not provide binary packages for PyPy. PyPy users need to install the source package of iminuit. This happens automatically when you install it via ``conda`` or ``pip``, but requires a working C++ compiler.
+Choose one command for your project or environment.
 
-pip
----
+.. list-table::
+   :header-rows: 1
 
-To install the latest stable version from https://pypi.org/project/iminuit/ with ``pip``:
+   * - Package source
+     - Tool
+     - Command
+   * - `PyPI <https://pypi.org/project/iminuit/>`_
+     - `uv <https://docs.astral.sh/uv/>`_ project
+     - ``uv add iminuit``
+   * - PyPI
+     - pip
+     - ``python -m pip install iminuit``
+   * - `conda-forge <https://anaconda.org/conda-forge/iminuit>`_
+     - `Pixi <https://pixi.sh/>`_ project
+     - ``pixi add iminuit``
+   * - conda-forge
+     - conda
+     - ``conda install -c conda-forge iminuit``
+
+For Pixi, use a workspace with the ``conda-forge`` channel.
+If no wheel is available for your platform, installing from PyPI
+requires a C++ compiler. See :ref:`contribute` for source builds.
+
+Optional features
+-----------------
+
+NumPy is the only required Python dependency. For example, to add SciPy
+and plotting support to a uv project, run
 
 .. code-block:: bash
 
-    $ pip install iminuit
+    uv add "iminuit[scipy,plot]"
 
-If your platform is not supported by a binary wheel, ``pip install`` requires that you
-have a C++ compiler available but otherwise runs the compilation automatically.
+With pip, use ``python -m pip install "iminuit[scipy,plot]"``. With Pixi or
+conda, install ``scipy`` and ``matplotlib`` alongside ``iminuit``.
 
-Optional features need extra packages. Install them with extras, for example:
+Other PyPI extras are ``numba``, ``ipywidgets`` (Jupyter), ``qt`` (desktop),
+``interactive`` (both interfaces), ``unicode`` and ``all``.
 
-.. code-block:: bash
-
-    $ pip install "iminuit[scipy,plot]"
-
-Available extras are ``scipy``, ``plot`` (matplotlib), ``numba``, ``ipywidgets`` (interactive fitting in Jupyter), ``qt`` (interactive fitting outside of Jupyter, uses PySide6), ``interactive`` (both), ``unicode``, and ``all``.
-
-Conda
------
-
-We also provide binary packages for ``conda`` users via https://anaconda.org/conda-forge/iminuit:
-
-.. code-block:: bash
-
-    $ conda install -c conda-forge iminuit
-
-The ``conda`` packages are semi-automatically maintained and usually quickly support the least Python version on all platforms.
-
-Installing from source
-----------------------
-
-For users
-+++++++++
-
-If you need the latest unreleased version, you can download and install directly from Github. The easiest way is to use pip.
-
-    pip install iminuit@git+https://github.com/scikit-hep/iminuit@develop
-
-This requires a C++ compiler with C++14 support.
-
-For contributors/developers
-+++++++++++++++++++++++++++
-
-See :ref:`contribute`.
+Next, try the :doc:`basic tutorial <notebooks/basic>`.

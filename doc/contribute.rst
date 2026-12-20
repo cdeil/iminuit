@@ -5,39 +5,35 @@
 Contribute
 ==========
 
-You can help
-------------
+Please report bugs, missing documentation and feature requests on
+`GitHub <https://github.com/scikit-hep/iminuit/issues>`_. A small example
+that reproduces the problem helps us investigate.
 
-Please open issues and feature requests on `Github`_. We respond quickly.
+Building from source
+--------------------
 
-* Documentation. Tell us what's missing, what's incorrect or misleading.
-* Tests. If you have an example that shows a bug or problem, please file an issue!
-* Performance. If you are a C/cython/python hacker and see a way to make the code faster, let us know!
-
-Direct contributions related to these items are welcome, too! If you want to contribute, please `fork the project on Github <https://help.github.com/articles/fork-a-repo>`_, develop your change and then make a `pull request <https://help.github.com/articles/creating-a-pull-request-from-a-fork>`_. This allows us to review and discuss the change with you, which makes the integration very smooth.
-
-Development setup
------------------
-
-To hack on ``iminuit``, start by cloning the repository from `Github`_:
+You need a C++17 compiler. To try the latest development version in a
+Python environment, run
 
 .. code-block:: bash
 
-    git clone --recursive https://github.com/scikit-hep/iminuit.git
+    python -m pip install "iminuit @ git+https://github.com/scikit-hep/iminuit.git@develop"
+
+To contribute a change, fork the repository on GitHub and clone your fork
+with its Minuit2 submodule. Replace ``YOUR-USERNAME`` with your GitHub username.
+
+.. code-block:: bash
+
+    git clone --recurse-submodules -b develop https://github.com/YOUR-USERNAME/iminuit.git
     cd iminuit
+    git switch -c my-change
 
-It is a good idea to develop your feature in a separate branch, so that your develop branch remains clean and can follow our develop branch.
-
-.. code-block:: bash
-
-    git checkout -b my_cool_feature develop
-
-Now you are in a feature branch, commit your edits here.
+Open your pull request against ``scikit-hep/iminuit`` on the ``develop`` branch.
 
 Development workflow
 --------------------
 
-You have the source code now, next you want to build and test. We recommend to use ``nox``, which automatically creates a dedicated virtual environment for ``iminuit``, separate from the Python installation you use for other projects.
+Run the tests in an isolated environment with `nox <https://nox.thea.codes/>`_.
 
 .. code-block:: bash
 
@@ -56,7 +52,8 @@ Generate a coverage report:
 .. code-block:: bash
 
     nox -s cov
-    <your-web-browser> build/htmlcov/index.htm
+
+Open ``build/htmlcov/index.html`` in a browser.
 
 If you change something on the C++ side, then ``nox`` is not ideal. In this case you should install the build dependencies ``build``, ``pybind11``, ``scikit-build-core``.
 
@@ -68,59 +65,28 @@ Then you can run
 
 Note, however, that this only builds the package and does not install it.
 
-If you need to debug the build, you can increase output by adding
-
-.. code-block:: toml
-
-    [tool.scikit-build]
-    build.verbose = true
-
-in ``pyproject.toml``. To debug crashes or other issues in the C++ code, you need to compile the wheel with debugging symbols. Add this to the ``pyproject.toml``
-
-.. code-block:: toml
-
-    [tool.scikit-build]
-    cmake.build-type = "DEBUG"
-
-compile again and install a debugger. On Linux and MacOS, you can use the GNU debugger
-
-.. code-block:: bash
-
-    gdb --args python -m pytest
-
-On Windows, you can use the wsl shell.
+For verbose build output or debugging symbols, uncomment the corresponding
+settings in the existing ``[tool.scikit-build]`` section of ``pyproject.toml``
+and rebuild.
 
 Build the documentation
 -----------------------
 
-The documentation is automatically build by the CI/CD pipeline, but if there are issues, you need to build the documentation locally to debug them. You can do that with ``nox``.
+The Docs workflow builds the site on pull requests and publishes it on
+pushes to ``main``. To preview it locally, install Python 3.11,
+`Pandoc <https://pandoc.org/installing.html>`_ and nox, then run
 
 .. code-block:: bash
 
-   nox -s doc
-   <your-web-browser> build/html/index.html
+    nox -s doc
+
+Open ``build/html/index.html`` in a browser. Set ``FAST=1`` to skip notebook
+execution while editing prose. Run ``nox -s links`` to check links.
 
 Making a release
 ----------------
 
-Maintainers that prepare a release, should follow the instructions in `doc/README.md`
-
-Misc
-----
-
-Check your ``iminuit`` version number and install location:
-
-.. code-block:: bash
-
-    $ python
-    >>> import iminuit
-    >>> iminuit
-    # install location is printed
-    >>> iminuit.__version__
-    # version number is printed
-
-.. _conda: https://conda.io/
-.. _miniconda: https://conda.io/en/latest/miniconda.html
-.. _Python virtual environments: http://docs.python-guide.org/en/latest/dev/virtualenvs/
-.. _Github: https://github.com/scikit-hep/iminuit
-.. _Makefile: https://github.com/scikit-hep/iminuit/blob/main/Makefile
+Prepare the version and changelog on ``develop``. A push to ``main`` starts
+the GitHub Actions workflow that publishes to PyPI and creates the GitHub
+release. Follow the `release checklist
+<https://github.com/scikit-hep/iminuit/blob/develop/doc/release.md>`_.

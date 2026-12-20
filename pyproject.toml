@@ -8,7 +8,7 @@ description = "Jupyter-friendly Python frontend for MINUIT2 in C++"
 version = "2.33.0"
 maintainers = [
     { name = "Hans Dembinski", email = "hans.dembinski@gmail.com" },
-    { name = "Christoph Deil" },
+    { name = "Christoph Deil", email = "deil.christoph@gmail.com" },
     { name = "Henry Schreiner" },
     { name = "Iason Krommydas" },
 ]

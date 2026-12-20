@@ -8,19 +8,37 @@ About
 What is iminuit?
 ----------------
 
-iminuit is a Python interface to the Minuit2_ C++ library maintained by
-the ROOT team at CERN. See :ref:`install` to get started.
+iminuit is the fast interactive IPython-friendly minimiser based on `Minuit2`_ C++ library maintained by CERN's ROOT team. The corresponding version of the C++ code is listed after the '+' in the iminuit version string: |release|.
 
-* Find a minimum with :meth:`iminuit.Minuit.migrad` or :meth:`iminuit.Minuit.simplex`.
-* Estimate uncertainties from the local curvature with :meth:`iminuit.Minuit.hesse`
-  or find profile intervals with :meth:`iminuit.Minuit.minos`.
-* Pass parameters as individual arguments or as a NumPy array.
-  Access fitted values and uncertainties by name.
+For a hands-on introduction, see the :ref:`tutorials`.
 
-Start with the :doc:`basic tutorial <notebooks/basic>` or the
-:doc:`guide to built-in cost functions <notebooks/cost_functions>`.
-The :doc:`error bands tutorial <notebooks/error_bands>` shows how to propagate
-uncertainties with `jacobi <https://github.com/scikit-hep/jacobi>`_.
+**Easy to install with binary wheels for CPython and PyPy**
+
+If you use one of the currently maintained CPython versions on Windows, OSX, or Linux, installing iminuit from PyPI is a breeze. We offer pre-compiled binary wheels for these platforms. We even support the latest PyPy. On other platforms you can also install the iminuit source package if you have a C++ compiler that supports C++14 or newer. Installing the source package compiles iminuit for your machine automatically. All required dependencies are installed from PyPI automatically.
+
+**Robust optimiser and error estimator**
+
+iminuit uses Minuit2 to minimise your functions, a battle-hardened code developed and maintained by scientists at CERN, the world's leading particle accelerator laboratory. Minuit2 has good performance compared to other minimizers, and it is one of the few codes out there which compute error estimates for your parameters. When you do statistics seriously, this is a must-have.
+
+**Support for NumPy**
+
+iminuit interoperates with NumPy. You can minimize functions that accept parameters as positional arguments, but also functions that accept all parameters as a single NumPy array. Fit results are either NumPy arrays or array-like types, which mimic key aspects of the array interface and which are easily convertible to arrays.
+
+**Interactive convenience**
+
+iminuit extracts the parameter names from your function signature (or the docstring) and allows you access them by their name. For example, if your function is defined as ``func(alpha, beta)``, iminuit understands that your first parameter is ``alpha`` and the second ``beta`` and will use these names in status printouts (you can override this inspection if you like). It also produces pretty messages on the console and in Jupyter notebooks.
+
+**Support for Cython, Numba, JAX, Tensorflow, ...**
+
+iminuit was designed to work with functions implemented in Python and with compiled functions, produced by Cython, Numba, etc.
+
+**Successor of PyMinuit**
+
+iminuit is mostly compatible with PyMinuit. Existing PyMinuit code can be ported to iminuit by just changing the import statement.
+
+For fitting curves or distributions, see the :doc:`tutorial on built-in cost functions <notebooks/cost_functions>`.
+The :doc:`error bands tutorial <notebooks/error_bands>` shows how to use
+`jacobi <https://github.com/scikit-hep/jacobi>`_ to propagate uncertainties from a fit.
 
 Who is using iminuit?
 ---------------------
@@ -37,27 +55,28 @@ We'd like to keep in touch.
 
 Earlier users include lauztat_, probfit_ and TensorProb_.
 
-Further reading
----------------
+Technical docs
+--------------
 
-* The `MINUIT paper`_ by Fred James and Matts Roos (1975).
-* The :download:`Minuit2 user's guide <mnusersguide.pdf>` by Fred James.
-* Background on MIGRAD, including the `Quasi Newton Method`_,
-  the `DFP formula`_ and William Davidon's
-  `Variable Metric Method for Minimization`_.
+When you use iminuit/Minuit2 seriously, it is a good idea to understand a bit how it works and what possible limitations are in your case. The following links help you to understand the numerical approach behind Minuit2. The links are ordered by recommended reading order.
+
+* The `MINUIT paper`_ by Fred James and Matts Roos, 1975.
+* Wikipedia articles for the `Quasi Newton Method`_ and `DFP formula`_ used by MIGRAD.
+* `Variable Metric Method for Minimization`_ by William Davidon, 1991.
+* Original user guide for C++ Minuit2: :download:`MINUIT User's guide <mnusersguide.pdf>` by Fred James, 2004.
 
 Team
 ----
 
-Piti Ongmongkolkul created iminuit as a successor to Jim Pivarski's
-PyMinuit and PyMinuit2. Earlier maintainers include Piti Ongmongkolkul
-and Chih-hsiang Cheng.
+**Jim Pivarski** created PyMinuit and PyMinuit2. **Piti Ongmongkolkul**
+created iminuit as their successor. Christoph Deil and Hans Dembinski
+later joined as maintainers. Earlier maintainers also include Chih-hsiang Cheng.
 
-The Scikit-HEP_ community maintains iminuit. See the list of current
-maintainers in `pyproject.toml
-<https://github.com/scikit-hep/iminuit/blob/develop/pyproject.toml>`_.
+iminuit is part of Scikit-HEP_. The current `maintainers
+<https://github.com/scikit-hep/iminuit/blob/develop/pyproject.toml>`_ are
+Hans Dembinski, Christoph Deil, Henry Schreiner and Iason Krommydas.
 
 Thank you to everyone who has contributed code, documentation, bug reports
-and reviews! Explore the `contributors
-<https://github.com/scikit-hep/iminuit/graphs/contributors>`_ and
+and reviews! See the `contributors
+<https://github.com/scikit-hep/iminuit/graphs/contributors>`_ and the
 `commit history <https://github.com/scikit-hep/iminuit/commits/develop/>`_.

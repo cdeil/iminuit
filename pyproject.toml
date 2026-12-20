@@ -6,7 +6,12 @@ build-backend = "scikit_build_core.build"
 name = "iminuit"
 description = "Jupyter-friendly Python frontend for MINUIT2 in C++"
 version = "2.33.0"
-maintainers = [{ name = "Hans Dembinski", email = "hans.dembinski@gmail.com" }]
+maintainers = [
+    { name = "Hans Dembinski", email = "hans.dembinski@gmail.com" },
+    { name = "Christoph Deil" },
+    { name = "Henry Schreiner" },
+    { name = "Iason Krommydas" },
+]
 readme = "README.rst"
 requires-python = ">=3.10"
 license = "MIT AND LGPL-2.1-or-later"

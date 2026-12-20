@@ -9,7 +9,7 @@ Reference
 
 Quick Summary
 -------------
-These methods and properties you will probably use a lot:
+Frequently used methods and properties
 
 .. autosummary::
     Minuit
@@ -39,7 +39,7 @@ Main interface
     :members:
     :undoc-members:
 
-Scipy-like interface
+SciPy-like interface
 --------------------
 
 .. autofunction:: minimize

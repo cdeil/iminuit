@@ -7,23 +7,30 @@
 FAQ
 ===
 
-Disclaimer: Read the excellent MINUIT user guide!
--------------------------------------------------
-
-Many technical questions are nicely covered by the `Minuit reference manual <https://cds.cern.ch/record/2296388>`_ of the original MINUIT in Fortran, on which MINUIT2 is based. Still relevant is chapter 5, which covers all the questions that one encounters when using Minuit in practice. If you have trouble with the fit, there is advice in sections 5.6 and 5.7 on how to fix common issues.
-
-Another source is the :download:`MINUIT User's guide <mnusersguide.pdf>`, which covers the C++ Minuit2 library on which iminuit is based. It also contains advice on troubleshooting, we will frequently refer to it here. However, the Fortran manual usually goes into more detail and is therefore preferred.
-
-I don't understand :meth:`Minuit.hesse`, :meth:`Minuit.minos`, :attr:`Minuit.errordef`; what do these do?
------------------------------------------------------------------------------------------------------------
 How do I interpret the parameter errors?
 ----------------------------------------
-How do I obtain a high-quality error matrix?
---------------------------------------------
-What effect has setting limits on the parameter uncertainties?
---------------------------------------------------------------
 
-The MINUIT2 user's guide explains all about it, see pages 6-8 and 38-40.
+After :meth:`Minuit.migrad` finds a minimum, check :attr:`Minuit.valid`.
+Then choose the kind of uncertainty you need.
+
+* :meth:`Minuit.hesse` estimates a covariance matrix from the local
+  curvature. Check :attr:`Minuit.accurate` before using the symmetric
+  uncertainties in :attr:`Minuit.errors`.
+* :meth:`Minuit.minos` varies a parameter and minimizes over the others.
+  Its lower and upper errors in :attr:`Minuit.merrors` can differ.
+  Check the validity and limit flags on each side.
+
+Both methods use :attr:`Minuit.errordef` to set the scale. Built-in costs
+provide it. For your own cost, use ``Minuit.LEAST_SQUARES`` (1) for a
+chi-square or ``Minuit.LIKELIHOOD`` (0.5) for a negative log-likelihood.
+
+See the :doc:`comparison of HESSE and MINOS <notebooks/hesse_and_minos>`.
+For troubleshooting, see sections 5.6 and 5.7 of the
+`Fortran MINUIT manual <https://cds.cern.ch/record/2296388>`_ or the
+:download:`Minuit2 user's guide <mnusersguide.pdf>`.
+
+What happens to uncertainties near a limit?
+-------------------------------------------
 
 Near a parameter limit, an accurate covariance matrix can still give a
 symmetric HESSE interval that extends outside the allowed range. For example,
@@ -55,62 +62,64 @@ The lower MINOS scan ends at zero, where the cost has risen by only about
 flags alongside the scan validity flags when interpreting the result. A scan
 can report success after reaching a parameter limit before the target rise.
 
-I want to cite iminuit in my paper. Help?
-------------------------------------------------
+Can one parameter limit depend on another parameter?
+----------------------------------------------------
 
-We use Zenodo to make each iminuit release citable. You can either cite iminuit as a software or you can cite the exact version that was used for your analysis. For more details, see `Zenodo`_.
+:attr:`Minuit.limits` sets independent bounds on each parameter.
+For a constraint such as :math:`x^2 + y^2 \leq 3`, you can
 
-Can I have parameter limits that depend on each other (e.g. x^2 + y^2 < 3)?
----------------------------------------------------------------------------
+* fit in polar coordinates with the radius bounded by :math:`\sqrt{3}`, or
+* pass a nonlinear constraint to :meth:`Minuit.scipy`. See the
+  :doc:`SciPy constraints tutorial <notebooks/scipy_and_constraints>`.
 
-MINUIT was only designed to handle box constrains, meaning that the limits on the parameters are independent of each other and constant during the minimization. If you want limits that depend on each other, you have three options (all with caveats), which are listed in increasing order of difficulty:
-
-1) Change the variables so that the limits become independent. For example, transform from Cartesian coordinates to polar coordinates for a circle. This is not always possible, of course.
-
-2) Use another minimizer to locate the minimum which supports complex boundaries. The `nlopt`_ library and `scipy.optimize`_ have such minimizers. Once the minimum is found and if it is not near the boundary, place box constraints around the minimum and run iminuit to get the uncertainties (make sure that the box constraints are not too tight around the minimum). Neither `nlopt`_ nor `scipy`_ can give you the uncertainties.
-
-3) Artificially increase the negative log-likelihood in the forbidden region. This is not as easy as it sounds.
-
-The third method done properly is known as the `interior point or barrier method <https://en.wikipedia.org/wiki/Interior-point_method>`_. A glance at the Wikipedia article shows that one has to either run a series of minimizations with iminuit (and find a clever way of knowing when to stop) or implement this properly at the level of a Newton step, which would require changes to the complex and convoluted internals of MINUIT2.
-
-Warning: you cannot just add a large value to the likelihood when the parameter boundary is violated. MIGRAD expects the likelihood function to be differential everywhere, because it uses the gradient of the likelihood to go downhill. The derivative at a discrete step is infinity and zero in the forbidden region. MIGRAD does not like this at all.
+A sharp penalty outside the allowed region can mislead a gradient-based
+minimizer. A constraint passed to SciPy does not carry over to a
+subsequent HESSE or MINOS calculation.
 
 What happens when I change the strategy?
 ----------------------------------------
 
-See page 5 of the MINUIT2 user guide for a rough explanation what this does. Here is our detailed explanation, extracted from looking into the source code and doing benchmarks.
+:attr:`Minuit.strategy` controls how much work MIGRAD spends checking
+derivatives and refining its estimate of the curvature.
 
-* ``strategy = 0`` is the fastest and the number of function calls required to minimize scales linearly with the number of fitted parameters. The Hesse matrix is not computed during the minimization (only an approximation that is continuously updated). When the number of fitted parameters > 10, you should prefer this strategy.
-* ``strategy = 1`` (default) is medium in speed. The number of function calls required scales quadratically with the number of fitted parameters. The different scales come from the fact that the Hesse matrix is explicitly computed in a Newton step, if Minuit detects significant correlations between parameters.
-* ``strategy = 2`` has the same quadratic scaling as strategy 1 but is even slower. The Hesse matrix is always explicitly computed in each Newton step.
+* **0** skips the final Hessian calculation. Run :meth:`Minuit.hesse`
+  separately if you need a reliable covariance matrix.
+* **1** (default) recomputes the Hessian when the estimated change in
+  the covariance matrix is large.
+* **2** makes more checks and recomputes the Hessian even when the
+  estimated change is small.
 
-If you have a function that is everywhere analytical and the Hesse matrix varies not too much, strategy 0 should give you good results. Strategy 1 and 2 are better when these conditions are not given. The approximated Hesse matrix can become distorted in this case. The explicit computation of the Hesse matrix may help Minuit to recover after passing through such a region.
+Try different strategies on a representative fit. Compare the minimum,
+uncertainties and :attr:`Minuit.nfcn`. See :doc:`benchmark` for an example.
 
-How do I get Hesse errors for sigma=2, 3, ...?
-----------------------------------------------
+How do I get two- or three-sigma intervals?
+-------------------------------------------
 
-For a least-squares function, you use ``errordef = sigma ** 2`` and for a negative log-likelihood function you use ``errordef = 0.5 * sigma ** 2``.
+For a symmetric HESSE interval, multiply the one-sigma uncertainty by
+two or three. For profile intervals, use ``m.minos(cl=2)`` or
+``m.minos(cl=3)`` with the usual one-sigma ``errordef``.
 
-Why do extra messages appear in the terminal when I use `print_level=2` or larger?
-------------------------------------------------------------------------------------
+Why do debug messages appear in the terminal?
+---------------------------------------------
 
-A `print_level=2` or higher activates internal debug messages directly from C++ MINUIT, which we cannot capture and print nicely in a Jupyter notebook, sorry.
+With ``print_level=2`` or higher, Minuit2 writes diagnostics from C++.
+In Jupyter, some messages may appear in the terminal running the kernel.
 
-Is it possible to stop iminuit by setting a tolerance for changes in the minimized function or the parameters?
---------------------------------------------------------------------------------------------------------------------------
+How does MIGRAD decide when to stop?
+------------------------------------
 
-No. MINUIT only uses the *Estimated-Distance-to-Minimum* (EDM) stopping criterion. It stops, if the difference between the actual function value at the estimated minimum location and the estimated function value at that location, based on MINUIT's internal parabolic approximation of the function, is small. This criterion depends strongly on the numerically computed first and second derivatives. Therefore, problems with MINUIT's convergence are often related to numerical issues when the first and second derivatives are computed.
+MIGRAD estimates how much further the cost could fall using a local
+quadratic approximation. This estimate is the *estimated distance to
+minimum* (EDM). :attr:`Minuit.tol` controls the EDM goal. It does not
+specify a step size or a change between consecutive function values.
 
-More information about the EDM criterion can be found in the `MINUIT paper`_.
+Inspect ``m.fmin`` for the EDM, its goal and whether the fit reached
+the call limit. If the result is unexpected, draw the
+:meth:`profile <Minuit.draw_mnprofile>` and check that the fitted
+value is at the bottom. See also the :doc:`basic tutorial <notebooks/basic>`.
 
-I am not sure if minimization or error estimation is reliable. What can I do?
------------------------------------------------------------------------------
+How do I cite iminuit?
+----------------------
 
-Plot the likelihood profile around the minimum as explained in the basic tutorial. Check that the parameter estimate is at the bottom. If the minimum is not parabolic, you may want to use MINOS to estimate the uncertainty interval instead of HESSE.
-
-Why do you shout at me with CAPITAL LETTERS so much?
-----------------------------------------------------
-
-Sorry, that's just how it was in the old FORTRAN days from which MINUIT originates. Computers were incredibly loud back then and everyone was shouting all the time!
-
-Seriously though: People were using typewriters. There was only a single font and no way to make letters italic or even bold, to set apart normal text from code. So people used CAPITAL LETTERS a lot for code in technical writing. For these historic reasons, MINUIT, MIGRAD, and HESSE are often written with capital letters here.
+See Zenodo_ for the software citation. You can also select the exact
+version used in your analysis. For the algorithms, cite the `MINUIT paper`_.

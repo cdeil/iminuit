@@ -5,8 +5,8 @@
 Tutorials
 =========
 
-The following tutorials show how to use iminuit and explore different aspects of the library. The order is the recommended reading order, the later entries are about more and more specialized applications.
-Important for most users are only the first two entries.
+Start with the basic tutorial and the guide to cost functions.
+The remaining notebooks cover specific fitting problems and tools.
 
 .. toctree::
     :maxdepth: 1
@@ -30,9 +30,8 @@ Important for most users are only the first two entries.
 RooFit tutorials
 ----------------
 
-The following tutorials correspond to a `RooFit`_ tutorial, which performs the same task but uses only iminuit and other libraries from the standard Python scientific stack and Scikit-HEP. It can be used as a learning resource or to decide which toolset to use.
-
-The list is incomplete. If you would like to see more tutorials, please leave an issue on Github with your request or feel free to make a PR to provide it yourself.
+These notebooks solve the same problems as the corresponding RooFit_
+tutorials using iminuit and the scientific Python stack.
 
 .. toctree::
     :maxdepth: 1

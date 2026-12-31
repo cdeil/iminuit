@@ -1,3 +1,4 @@
+#include "printimpl.hpp"
 #include "pybind11.hpp"
 #include <Minuit2/MnPrint.h>
 #include <string>
@@ -27,25 +28,36 @@ void bind_print(py::module_& m) {
            [](PyMnPrint& self, cstr msg) {
              MnPrint print(self.prefix.c_str(), self.level);
              print.Error(msg);
+             raise_print_error();
            })
       .def("warn",
            [](PyMnPrint& self, cstr msg) {
              MnPrint print(self.prefix.c_str(), self.level);
              print.Warn(msg);
+             raise_print_error();
            })
       .def("info",
            [](PyMnPrint& self, cstr msg) {
              MnPrint print(self.prefix.c_str(), self.level);
              print.Info(msg);
+             raise_print_error();
            })
       .def("debug",
            [](PyMnPrint& self, cstr msg) {
              MnPrint print(self.prefix.c_str(), self.level);
              print.Debug(msg);
+             raise_print_error();
            })
       .def_property_static(
           "global_level", [](py::object) { return MnPrint::GlobalLevel(); },
           [](py::object, int x) { MnPrint::SetGlobalLevel(x); })
+      .def_static("_pop_error",
+                  []() -> py::object {
+                    try {
+                      raise_print_error();
+                    } catch (py::error_already_set& e) { return e.value(); }
+                    return py::none();
+                  })
 
       .def_static("show_prefix_stack", &MnPrint::ShowPrefixStack)
       .def_static("add_filter", &MnPrint::AddFilter)

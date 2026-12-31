@@ -2819,6 +2819,10 @@ def _TemporaryPrintLevel(level: int) -> Generator[None]:
         yield
     finally:
         MnPrint.global_level = saved
+        # C++ cannot raise an exception from print where it happens
+        error = MnPrint._pop_error()
+    if error is not None:
+        raise error
 
 
 @contextmanager

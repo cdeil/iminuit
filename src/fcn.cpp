@@ -1,4 +1,5 @@
 #include "fcn.hpp"
+#include "printimpl.hpp"
 #include "pybind11.hpp"
 #include <Minuit2/MnPrint.h>
 #include <cmath>
@@ -80,6 +81,7 @@ double as_double(py::handle obj) {
 } // namespace
 
 double FCN::operator()(const std::vector<double>& x) const {
+  raise_print_error(); // stop the fit if a message could not be printed
   ++nfcn_;
   if (array_call_) {
     if (cfcn_) {

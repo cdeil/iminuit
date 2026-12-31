@@ -15,6 +15,7 @@ __lazy_modules__ = {
     "numpy",
     "numpy.typing",
     "operator",
+    "threading",
     "typing",
     "warnings",
 }
@@ -22,6 +23,7 @@ __lazy_modules__ = {
 import copy
 import itertools
 import operator
+import threading
 import warnings
 from collections.abc import Callable, Collection, Generator, Iterable
 from contextlib import contextmanager
@@ -1079,6 +1081,8 @@ class Minuit:
         one additional function call per free parameter. These calls respect the
         parameter limits and are included in :attr:`nfcn`.
 
+        Calls of `hess` and `hessp` are counted in :attr:`nhessian`.
+
         You can specify convergence tolerance and other options for the SciPy minimizers
         through the `options` parameter. Note that providing the SciPy options
         `"maxiter"`, `"maxfev"`, and/or `"maxfun"` (depending on the minimizer) takes
@@ -1106,6 +1110,20 @@ class Minuit:
 
         array_call = self._fcn._array_call
 
+        # Count the calls here, because the counts of SciPy are not complete: TNC does not
+        # report gradient calls, and there is no result if a solver raises an exception.
+        # SciPy can call the functions from several threads.
+        nfcn_start = self.nfcn
+        lock = threading.Lock()
+
+        def count(name, fcn):
+            def counted(*args):
+                with lock:
+                    setattr(self._fcn, name, getattr(self._fcn, name) + 1)
+                return fcn(*args)
+
+            return counted
+
         # SciPy sees only the free parameters, fcn expects all of them
         def wrap(fcn, take_free=None):
             if no_fixed_parameters:
@@ -1131,18 +1149,22 @@ class Minuit:
 
             return wrapped
 
-        fcn = wrap(self._fcn._fcn)
+        fcn = wrap(count("_nfcn", self._fcn._fcn))
 
         grad = self._fcn._grad
-        grad = wrap(grad, lambda g: np.atleast_1d(g)[cfree]) if grad else None
+        if grad:
+            grad = wrap(count("_ngrad", grad), lambda g: np.atleast_1d(g)[cfree])
 
         if hess:
             mask = np.outer(cfree, cfree)
             shape = self.nfit, self.nfit
-            hess = wrap(hess, lambda h: np.atleast_2d(h)[mask].reshape(shape))
+            hess = wrap(
+                count("_nhessian", hess),
+                lambda h: np.atleast_2d(h)[mask].reshape(shape),
+            )
 
         if hessp:
-            hessp = wrap_hessp(hessp)
+            hessp = wrap_hessp(count("_nhessian", hessp))
 
         if constraints is not None:
             if isinstance(constraints, dict):
@@ -1270,9 +1292,7 @@ class Minuit:
         if self.print_level > 0:
             print(r)
 
-        self._fcn._nfcn += r["nfev"]
-        if grad:
-            self._fcn._ngrad += r.get("njev", 0)
+        nfcn = self.nfcn - nfcn_start
 
         # Get inverse Hesse matrix, working around many inconsistencies in scipy.
         # Try in order:
@@ -1351,7 +1371,7 @@ class Minuit:
                 r.fun,
                 self.errordef,
                 edm_goal,
-                r["nfev"],
+                nfcn,
                 ncall,
                 accurate_covar,
             )

@@ -1,3 +1,5 @@
+from collections import Counter
+
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
@@ -181,6 +183,59 @@ def test_scipy_count_probes(fixed, strategy):
     m.scipy(method="Nelder-Mead")
     assert m.nfcn == len(calls)
     assert m.fmin.nfcn == len(calls)
+
+
+@pytest.mark.parametrize("fixed", [False, True])
+@pytest.mark.parametrize("use_hessp", [False, True])
+@pytest.mark.parametrize("method", ["TNC", "Newton-CG", "trust-ncg", "trust-constr"])
+def test_scipy_count_derivatives(method, use_hessp, fixed):
+    calls = Counter()
+
+    def count(name, f):
+        def counted(*args):
+            calls[name] += 1
+            return f(*args)
+
+        return counted
+
+    kwargs = {}
+    if method != "TNC":
+        if use_hessp:
+            kwargs["hessp"] = count("hessian", hessp)
+        else:
+            kwargs["hess"] = count("hessian", hess)
+
+    m = Minuit(count("fcn", fcn), 1, 2, grad=count("grad", grad), name=("a", "b"))
+    m.fixed[0] = fixed
+    m.scipy(method=method, **kwargs)
+    assert calls["grad"] > 0
+    assert (calls["hessian"] > 0) == (method != "TNC")
+    assert (m.nfcn, m.ngrad, m.nhessian) == (
+        calls["fcn"],
+        calls["grad"],
+        calls["hessian"],
+    )
+    assert (m.fmin.nfcn, m.fmin.ngrad, m.fmin.nhessian) == (
+        m.nfcn,
+        m.ngrad,
+        m.nhessian,
+    )
+
+
+def test_scipy_count_calls_before_exception():
+    n = 0
+
+    def f(x):
+        nonlocal n
+        n += 1
+        if n == 5:
+            raise RuntimeError("stop")
+        return x**2
+
+    m = Minuit(f, 1)
+    with pytest.raises(RuntimeError, match="stop"):
+        m.scipy()
+    assert m.nfcn == n
 
 
 @pytest.mark.parametrize("step", [0.1, 1e-20])

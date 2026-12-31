@@ -1937,6 +1937,37 @@ def test_throw_nan():
     assert m.throw_nan
 
 
+@pytest.mark.parametrize("npar", (1, 3))
+@pytest.mark.parametrize("strategy", (0, 1, 2))
+def test_nan_outside_of_domain(npar, strategy):
+    # Poisson likelihood without limits, the first step goes to a negative rate
+    n = np.arange(3, 3 + npar)
+
+    def nll(x):
+        with np.errstate(invalid="ignore"):
+            return np.sum(x - n * np.log(x))
+
+    nan_calls = 0
+
+    def fcn(x):
+        nonlocal nan_calls
+        r = nll(x)
+        nan_calls += np.isnan(r)
+        return r
+
+    m = Minuit(fcn, np.full(npar, 100.0))
+    m.errordef = Minuit.LIKELIHOOD
+    m.strategy = strategy
+    m.migrad()
+    assert nan_calls > 0
+    assert m.valid
+    assert m.fval == approx(nll(n), abs=1e-3)
+    m.hesse()
+    assert_allclose(m.errors, np.sqrt(n), rtol=0.02)
+    # a call by the user still returns NaN
+    assert np.isnan(m.fcn(np.full(npar, -1.0)))
+
+
 def returning_nan_array(x):
     return np.array([1, np.nan])
 

@@ -80,6 +80,13 @@ double as_double(py::handle obj) {
 } // namespace
 
 double FCN::operator()(const std::vector<double>& x) const {
+  // Any comparison with NaN is false, so a line search that hits NaN does not turn back
+  // but continues with NaN as the next step. Infinity is larger than all other values.
+  const double r = call(x);
+  return std::isnan(r) ? std::numeric_limits<double>::infinity() : r;
+}
+
+double FCN::call(const std::vector<double>& x) const {
   ++nfcn_;
   if (array_call_) {
     if (cfcn_) {
@@ -212,7 +219,7 @@ void bind_fcn(py::module_& m) {
       .def_readonly("_g2", &FCN::g2_)
       .def_readonly("_hessian", &FCN::hessian_)
 
-      .def("__call__", &FCN::operator())
+      .def("__call__", &FCN::call)
 
       .def(py::pickle(
           [](const FCN& self) {

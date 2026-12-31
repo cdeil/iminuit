@@ -21,7 +21,10 @@ struct FCN : ROOT::Minuit2::FCNBase {
   FCN(py::object fcn, py::object grad, py::object g2, py::object hessian,
       bool array_call, double errordef);
 
+  // called by Minuit2, returns infinity where the function is NaN
   double operator()(const std::vector<double>& x) const override;
+  // returns the unchanged value of the function
+  double call(const std::vector<double>& x) const;
   std::vector<double> Gradient(const std::vector<double>&) const override;
   std::vector<double> G2(std::vector<double> const&) const override;
   std::vector<double> Hessian(std::vector<double> const&) const override;

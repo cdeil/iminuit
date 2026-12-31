@@ -287,7 +287,11 @@ class Minuit:
         Access whether to raise runtime error if the function evaluates to NaN.
 
         If you set this to True, an error is raised whenever the function evaluates
-        to NaN.
+        to NaN. If it is False (default), the algorithms from Minuit2 treat NaN as
+        infinity, so that they turn back from a region where the function is not
+        defined, for example the logarithm of a negative number. The fit should start at
+        a point where the function is defined. If you know the borders of the region, it
+        is better to set :attr:`limits`.
         """
         return self._fcn._throw_nan
 

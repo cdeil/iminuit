@@ -1273,6 +1273,7 @@ def _describe_impl_inspect(callable):
 
     _check_partial_keywords(callable, signature)
 
+    namespace = _global_namespace(callable)
     r = {}
     for name, par in signature.parameters.items():
         # stop when variable number of arguments is encountered
@@ -1284,7 +1285,7 @@ def _describe_impl_inspect(callable):
         # stop at keyword-only arguments, the FCN calls the function positionally
         if par.kind is inspect.Parameter.KEYWORD_ONLY:
             break
-        r[name] = _get_limit(par.annotation)
+        r[name] = _get_limit(par.annotation, namespace)
     return r
 
 
@@ -1408,25 +1409,32 @@ def _describe_impl_docstring(callable):
     return {extract(x): None for x in items if x != "*"}
 
 
+def _global_namespace(callable):
+    # Return the globals of the module in which the callable was defined.
+    while isinstance(callable, partial):
+        callable = callable.func
+    func = inspect.unwrap(callable)
+    if not inspect.isroutine(func):
+        func = inspect.unwrap(func.__call__)
+    return getattr(func, "__globals__", {})
+
+
 def _get_limit(
     annotation: type | Annotated[float, Any] | str,
+    namespace: dict[str, Any] | None = None,
 ) -> tuple[float, float] | None:
     from iminuit import typing
 
     if isinstance(annotation, str):
-        # This provides limited support for string annotations, which
-        # have a lot of problems, see https://peps.python.org/pep-0649.
+        # Evaluate each annotation on its own instead of using
+        # inspect.signature(..., eval_str=True), which raises if any of them cannot
+        # be evaluated. We ignore those to fix issue #846.
         try:
-            annotation = eval(annotation, None, typing.__dict__)
-        except Exception:  # noqa: BLE001, S110
-            # We ignore annotations that cannot be evaluated to fix issue #846.
-            # I cannot replicate here what inspect.signature(..., eval_str=True) does.
-            # I need a dict with the global objects at the call site of describe, but
-            # it is not globals(). Anyway, when using strings, only the annotations
-            # from the package annotated-types are supported.
-            pass
+            annotation = eval(annotation, {**vars(typing), **(namespace or {})})
+        except Exception:  # noqa: BLE001
+            return None
 
-    if annotation == inspect.Parameter.empty:
+    if annotation is inspect.Parameter.empty:
         return None
 
     if get_origin(annotation) is not Annotated:

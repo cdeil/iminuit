@@ -356,6 +356,32 @@ def test_string_annotation_4():
     assert describe(f, annotations=True) == {"x": None, "mu": None}
 
 
+Positive = Annotated[float, Gt(0)]
+
+
+class PositiveCost:
+    def __call__(self, x: "Unknown", a: "Positive"):  # noqa: F821
+        pass
+
+    def method(self, x: "Unknown", a: "Positive"):  # noqa: F821
+        pass
+
+
+@pytest.mark.parametrize(
+    "func",
+    (
+        PositiveCost(),
+        PositiveCost().method,
+        partial(PositiveCost.method, None),
+        wraps(PositiveCost().method)(lambda *args: None),
+    ),
+    ids=("functor", "method", "partial", "wrapped"),
+)
+def test_string_annotation_with_name_from_module_of_callable(func):
+    # Unknown cannot be evaluated, but that must not affect the limit for a
+    assert describe(func, annotations=True) == {"x": None, "a": (0, np.inf)}
+
+
 def test_annotation_with_string_metadata():
     # a str is a Sequence, but it is not a limit
     def f(x: Annotated[float, "units: meters"], y: Annotated[float, "ab"]):  # noqa: F821

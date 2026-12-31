@@ -2602,7 +2602,11 @@ class NormalConstraint(Cost):
     result.
     """
 
-    __slots__ = "_cov", "_covinv", "_expected"
+    __slots__ = "_cov", "_covinv", "_expected", "_std"
+
+    # errors, or None if there is a full covariance matrix, then _covinv is used
+    _std: NDArray | None
+    _covinv: NDArray
 
     def __init__(
         self,
@@ -2635,14 +2639,18 @@ class NormalConstraint(Cost):
         self._cov = _norm(error, copy=True)
         if len(self._cov) != len(self._expected):
             raise ValueError("size of error does not match size of value")
+        self._std = None
         if self._cov.ndim < 2:
-            self._cov **= 2
+            # The cost uses the errors, because their squares can overflow or underflow.
+            self._std = np.abs(self._cov)
+            with np.errstate(over="ignore"):
+                self._cov **= 2
         elif self._cov.ndim == 2:
             if not is_positive_definite(self._cov):
                 raise ValueError("covariance matrix is not positive definite")
+            self._covinv = np.linalg.inv(self._cov)
         else:
             raise ValueError("covariance matrix cannot have more than two dimensions")
-        self._covinv = _covinv(self._cov)
         super().__init__({k: None for k in tp_args}, False)
 
     @property
@@ -2668,12 +2676,15 @@ class NormalConstraint(Cost):
         else:
             raise ValueError("covariance matrix cannot have more than two dimensions")
         cov = np.array(value, dtype=self._cov.dtype, copy=True)
-        covinv = _covinv(cov)
+        if cov.ndim == 2:
+            self._covinv = np.linalg.inv(cov)
+            self._std = None
+        else:
+            self._std = np.sqrt(cov)
         if cov.shape == self._cov.shape:
             self._cov[...] = cov
         else:
             self._cov = cov
-        self._covinv = covinv
 
     @property
     def value(self) -> NDArray:
@@ -2692,14 +2703,14 @@ class NormalConstraint(Cost):
 
     def _value(self, args: Sequence[float]) -> float:
         delta = self._delta(args)
-        if self._covinv.ndim < 2:
-            return np.sum(delta**2 * self._covinv)
+        if self._std is not None:
+            return np.sum((delta / self._std) ** 2)
         return np.einsum("i,ij,j", delta, self._covinv, delta)
 
     def _grad(self, args: Sequence[float]) -> NDArray:
         delta = self._delta(args)
-        if self._covinv.ndim < 2:
-            return 2 * delta * self._covinv
+        if self._std is not None:
+            return 2 * (delta / self._std) / self._std
         return 2 * self._covinv @ delta
 
     def _has_grad(self) -> bool:
@@ -2725,10 +2736,7 @@ class NormalConstraint(Cost):
 
         par = self._parameters
         val = self.value
-        cov = self.covariance
-        if cov.ndim == 2:
-            cov = np.diag(cov)
-        err = np.sqrt(cov)
+        err = np.sqrt(np.diag(self._cov)) if self._std is None else self._std
 
         n = len(par)
 
@@ -2752,10 +2760,6 @@ def _norm(value: ArrayLike, copy: bool = False) -> NDArray:
         return np.array(value, dtype=dtype, copy=True)
     # np.asarray copies only if needed on both NumPy 1 and 2.
     return np.asarray(value, dtype=dtype)
-
-
-def _covinv(array):
-    return np.linalg.inv(array) if array.ndim == 2 else 1.0 / array
 
 
 def _normalize_output(x, kind, *shape, msg=None):

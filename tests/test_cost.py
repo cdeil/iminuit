@@ -2190,6 +2190,24 @@ def test_CostSum_visualize_single_component():
     plt.close("all")
 
 
+@pytest.mark.parametrize(
+    ("dtype", "error"),
+    (
+        (np.float32, 1e-25),
+        (np.float32, 1),
+        (np.float32, 1e25),
+        (np.float64, 1e-200),
+        (np.float64, 1e200),
+    ),
+)
+def test_NormalConstraint_small_and_large_errors(dtype, error):
+    # the square of the error is not representable except for 1
+    c = NormalConstraint("a", dtype(0), dtype(error))
+    a = 3 * float(dtype(error))
+    assert c(a) == pytest.approx(9)
+    assert c.grad(a)[0] * float(dtype(error)) == pytest.approx(6)
+
+
 def test_NormalConstraint_1():
     c1 = NormalConstraint("a", 1, 1.5)
     c2 = NormalConstraint(("a", "b"), (1, 2), (3, 4))
